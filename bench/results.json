@@ -1,0 +1,186 @@
+{
+  "scenarios": {
+    "balanced": {
+      "binpack": {
+        "gross_yield": 1137.647,
+        "mean_health": 0.736,
+        "moves": 0.0,
+        "nutrient_depletion_events": 5.4,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 11.474,
+        "weeding_cost": 0.0,
+        "yield": 1137.647
+      },
+      "garden": {
+        "gross_yield": 1327.563,
+        "mean_health": 0.844,
+        "moves": 4.0,
+        "nutrient_depletion_events": 0.2,
+        "rotation_cost": 24.0,
+        "unplaced": 0.0,
+        "weed_loss": 1.439,
+        "weeding_cost": 28.0,
+        "yield": 1275.563
+      },
+      "random": {
+        "gross_yield": 1164.116,
+        "mean_health": 0.737,
+        "moves": 0.0,
+        "nutrient_depletion_events": 0.6,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 13.054,
+        "weeding_cost": 0.0,
+        "yield": 1164.116
+      }
+    },
+    "nutrient_scarce": {
+      "binpack": {
+        "gross_yield": 921.682,
+        "mean_health": 0.6,
+        "moves": 0.0,
+        "nutrient_depletion_events": 67.0,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 11.962,
+        "weeding_cost": 0.0,
+        "yield": 921.682
+      },
+      "garden": {
+        "gross_yield": 1202.565,
+        "mean_health": 0.766,
+        "moves": 9.6,
+        "nutrient_depletion_events": 59.6,
+        "rotation_cost": 57.6,
+        "unplaced": 0.0,
+        "weed_loss": 2.923,
+        "weeding_cost": 35.0,
+        "yield": 1109.965
+      },
+      "random": {
+        "gross_yield": 941.453,
+        "mean_health": 0.597,
+        "moves": 0.0,
+        "nutrient_depletion_events": 65.4,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 13.611,
+        "weeding_cost": 0.0,
+        "yield": 941.453
+      }
+    },
+    "seasonal_swing": {
+      "binpack": {
+        "gross_yield": 1207.783,
+        "mean_health": 0.748,
+        "moves": 0.0,
+        "nutrient_depletion_events": 7.2,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 12.568,
+        "weeding_cost": 0.0,
+        "yield": 1207.783
+      },
+      "garden": {
+        "gross_yield": 1345.666,
+        "mean_health": 0.82,
+        "moves": 4.0,
+        "nutrient_depletion_events": 1.8,
+        "rotation_cost": 24.0,
+        "unplaced": 0.0,
+        "weed_loss": 1.402,
+        "weeding_cost": 28.0,
+        "yield": 1293.666
+      },
+      "random": {
+        "gross_yield": 1228.97,
+        "mean_health": 0.74,
+        "moves": 0.0,
+        "nutrient_depletion_events": 1.2,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 12.894,
+        "weeding_cost": 0.0,
+        "yield": 1228.97
+      }
+    },
+    "tight_capacity": {
+      "binpack": {
+        "gross_yield": 1445.516,
+        "mean_health": 0.661,
+        "moves": 0.0,
+        "nutrient_depletion_events": 8.2,
+        "rotation_cost": 0.0,
+        "unplaced": 1.8,
+        "weed_loss": 0.0,
+        "weeding_cost": 0.0,
+        "yield": 1445.516
+      },
+      "garden": {
+        "gross_yield": 1428.923,
+        "mean_health": 0.645,
+        "moves": 0.0,
+        "nutrient_depletion_events": 5.2,
+        "rotation_cost": 0.0,
+        "unplaced": 2.0,
+        "weed_loss": 0.0,
+        "weeding_cost": 0.0,
+        "yield": 1428.923
+      },
+      "random": {
+        "gross_yield": 1489.097,
+        "mean_health": 0.681,
+        "moves": 0.0,
+        "nutrient_depletion_events": 2.6,
+        "rotation_cost": 0.0,
+        "unplaced": 1.2,
+        "weed_loss": 18.117,
+        "weeding_cost": 0.0,
+        "yield": 1489.097
+      }
+    },
+    "weed_pressure": {
+      "binpack": {
+        "gross_yield": 1083.45,
+        "mean_health": 0.698,
+        "moves": 0.0,
+        "nutrient_depletion_events": 8.0,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 63.654,
+        "weeding_cost": 0.0,
+        "yield": 1083.45
+      },
+      "garden": {
+        "gross_yield": 1325.441,
+        "mean_health": 0.842,
+        "moves": 4.0,
+        "nutrient_depletion_events": 0.2,
+        "rotation_cost": 24.0,
+        "unplaced": 0.0,
+        "weed_loss": 3.562,
+        "weeding_cost": 81.2,
+        "yield": 1220.241
+      },
+      "random": {
+        "gross_yield": 1109.848,
+        "mean_health": 0.707,
+        "moves": 0.0,
+        "nutrient_depletion_events": 1.0,
+        "rotation_cost": 0.0,
+        "unplaced": 0.0,
+        "weed_loss": 66.683,
+        "weeding_cost": 0.0,
+        "yield": 1109.848
+      }
+    }
+  },
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ]
+}

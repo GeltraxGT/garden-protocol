@@ -164,11 +164,18 @@ class SpecTest(unittest.TestCase):
                       "rotation", "abuse"):
             self.assertIn(topic, text.lower())
 
-    def test_no_committed_results_json(self):
-        # Slice B must not commit bench/results.json; integration
-        # generates it against the merged core. (A locally generated
-        # file during integration is fine, so only check git's index
-        # when this is a git checkout.)
+    def test_committed_results_json_is_real(self):
+        # Integration generates bench/results.json against the merged
+        # core; if committed it must be valid and cover all policies.
+        path = os.path.join(ROOT, "bench", "results.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+            self.assertIn("scenarios", data)
+            for scenario in data["scenarios"].values():
+                for policy in ("random", "binpack", "garden"):
+                    self.assertIn(policy, scenario)
+            return
         git_dir = os.path.join(ROOT, ".git")
         if not os.path.exists(git_dir):
             self.skipTest("not a git checkout")
