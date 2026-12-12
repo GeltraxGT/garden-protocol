@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Garden Protocol CLI (Slice B): demo | bench | sim.
+
+Exit codes: 0 success, 2 usage error / refusal (including a missing
+core — Slice A not landed yet), 1 runtime error. Numbers printed here
+come only from running garden.sim; if the core is absent the CLI
+refuses rather than inventing output.
+
+For testing the refusal path on a tree where the core *is* present, set
+GARDEN_SIMULATE_MISSING_CORE=1.
+"""
+
+import argparse
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+POLICIES = ("random", "binpack", "garden")
+
+
+class CoreAbsentError(Exception):
+    """Raised when garden.sim is unavailable."""
+
+
+def load_core():
+    """Return the garden.sim module or raise CoreAbsentError."""
+    if os.environ.get("GARDEN_SIMULATE_MISSING_CORE") == "1":
+        raise CoreAbsentError(
+            "garden.sim is unavailable (simulated missing core for testing)"
+        )
+    try:
+        from garden import sim
+    except ImportError as exc:
+        raise CoreAbsentError(
+            "garden.sim is unavailable (%s); the core (Slice A) has not "
+            "landed yet" % exc
+        ) from exc
+    for name in ("simulate", "run_benchmark"):
+        if not callable(getattr(sim, name, None)):
+            raise CoreAbsentError("garden.sim.%s is not available" % name)
+    return sim
+
+
+def refuse(exc):
+    print("garden: refusing to run: %s." % exc, file=sys.stderr)
+    print(
+        "garden: no output produced; numbers come only from running "
+        "the merged core.",
+        file=sys.stderr,
+    )
+    return 2
+
+
+def extract_number(result, keys):
+    """Best-effort numeric field from a simulate() dict.
+
+    The CONTRACT fixes simulate()'s signature but not every key name, so
+    accept the obvious spellings and fall back to summing per-season
+    entries. Returns None if nothing numeric is found.
+    """
+    if not isinstance(result, dict):
+        return None
+    for key in keys:
+        value = result.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return float(value)
+    seasons = result.get("seasons") or result.get("per_season")
+    if isinstance(seasons, list) and seasons:
+        total = 0.0
+        found = False
+        for entry in seasons:
+            if isinstance(entry, dict):
+                for key in keys:
+                    value = entry.get(key)
+                    if isinstance(value, (int, float)) and not isinstance(
+                        value, bool
+                    ):
+                        total += float(value)
+                        found = True
+                        break
+        if found:
+            return total
+    return None
+
+
+def run_simulate(sim, policy, seed, seasons, beds, weeds, rotation):
+    """Call sim.simulate, tolerating keyword/positional variations."""
+    try:
+        return sim.simulate(
+            policy,
+            seed,
+            seasons=seasons,
+            beds=beds,
+            weeds=weeds,
+            rotation=rotation,
+        )
+    except TypeError:
+        return sim.simulate(policy, seed, seasons=seasons, beds=beds)
+
+
+def cmd_demo(args):
+    try:
+        sim = load_core()
+    except CoreAbsentError as exc:
+        return refuse(exc)
+    print(
+        "Garden Protocol demo (simulation): seed=%d seasons=%d beds=%d"
+        % (args.seed, args.seasons, args.beds)
+    )
+    try:
+        for policy in POLICIES:
+            result = run_simulate(
+                sim, policy, args.seed, args.seasons, args.beds,
+                weeds=True, rotation=True,
+            )
+            total_yield = extract_number(
+                result, ("total_yield", "yield", "mean_yield", "yield_total")
+            )
+            health = extract_number(
+                result, ("mean_health", "health", "avg_health")
+            )
+            line = "  %-8s yield %s" % (
+                policy,
+                "%.2f" % total_yield if total_yield is not None else "n/a",
+            )
+            if health is not None:
+                line += "  mean health %.3f" % health
+            print(line)
+    except Exception as exc:  # noqa: BLE001 - report, exit 1
+        print("garden: demo failed: %s" % exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_sim(args):
+    try:
+        sim = load_core()
+    except CoreAbsentError as exc:
+        return refuse(exc)
+    try:
+        result = run_simulate(
+            sim, args.policy, args.seed, args.seasons, args.beds,
+            weeds=not args.no_weeds, rotation=not args.no_rotation,
+        )
+    except Exception as exc:  # noqa: BLE001 - report, exit 1
+        print("garden: sim failed: %s" % exc, file=sys.stderr)
+        return 1
+    total_yield = extract_number(
+        result, ("total_yield", "yield", "mean_yield", "yield_total")
+    )
+    health = extract_number(result, ("mean_health", "health", "avg_health"))
+    print(
+        "policy=%s seed=%d seasons=%d beds=%d weeds=%s rotation=%s"
+        % (
+            args.policy,
+            args.seed,
+            args.seasons,
+            args.beds,
+            "off" if args.no_weeds else "on",
+            "off" if args.no_rotation else "on",
+        )
+    )
+    print(
+        "yield %s"
+        % ("%.2f" % total_yield if total_yield is not None else "n/a")
+    )
+    if health is not None:
+        print("mean health %.3f" % health)
+    try:
+        print(json.dumps(result, indent=2, sort_keys=True, default=str))
+    except (TypeError, ValueError):
+        print(repr(result))
+    return 0
+
+
+def parse_seeds(text):
+    try:
+        seeds = tuple(int(part) for part in text.split(",") if part.strip())
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "seeds must be comma-separated integers, got %r" % text
+        )
+    if not seeds:
+        raise argparse.ArgumentTypeError("at least one seed is required")
+    return seeds
+
+
+def positive_int(text):
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected an integer, got %r" % text)
+    if value < 1:
+        raise argparse.ArgumentTypeError("expected a positive integer")
+    return value
+
+
+def cmd_bench(args):
+    # Delegate to bench/bench.py so CLI and harness share one refusal
+    # path and one output format.
+    bench_dir = os.path.join(ROOT, "bench")
+    if bench_dir not in sys.path:
+        sys.path.insert(0, bench_dir)
+    try:
+        import bench as bench_module
+    except ImportError as exc:
+        print("garden: bench harness unavailable: %s" % exc, file=sys.stderr)
+        return 1
+    bench_argv = ["--seeds", ",".join(map(str, args.seeds))]
+    if args.output:
+        bench_argv += ["--output", args.output]
+    return bench_module.main(bench_argv)
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="garden",
+        description="Garden Protocol CLI (simulation). Exit codes: "
+        "0 success, 2 usage/refusal, 1 error.",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    demo = sub.add_parser(
+        "demo", help="run a small simulation, print yield by policy"
+    )
+    demo.add_argument("--seed", type=int, default=42)
+    demo.add_argument("--seasons", type=positive_int, default=8)
+    demo.add_argument("--beds", type=positive_int, default=6)
+    demo.set_defaults(func=cmd_demo)
+
+    bench = sub.add_parser(
+        "bench", help="run garden.sim.run_benchmark, write bench/results.json"
+    )
+    bench.add_argument("--seeds", type=parse_seeds, default=(42, 43, 44, 45, 46))
+    bench.add_argument("--output", default=None,
+                       help="output path (default: bench/results.json)")
+    bench.set_defaults(func=cmd_bench)
+
+    sim = sub.add_parser("sim", help="run one simulation, print its result")
+    sim.add_argument("--policy", choices=POLICIES, default="garden")
+    sim.add_argument("--seed", type=int, default=42)
+    sim.add_argument("--seasons", type=positive_int, default=8)
+    sim.add_argument("--beds", type=positive_int, default=6)
+    sim.add_argument("--no-weeds", action="store_true")
+    sim.add_argument("--no-rotation", action="store_true")
+    sim.set_defaults(func=cmd_sim)
+
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)  # argparse exits 2 on usage error
+    if not getattr(args, "func", None):
+        parser.print_usage(sys.stderr)
+        print(
+            "garden: a subcommand is required: demo, bench, or sim",
+            file=sys.stderr,
+        )
+        return 2
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
