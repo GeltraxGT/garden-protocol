@@ -64,6 +64,12 @@ def extract_number(result, keys):
     """
     if not isinstance(result, dict):
         return None
+    summary = result.get("summary")
+    if isinstance(summary, dict):
+        for key in keys:
+            value = summary.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return float(value)
     for key in keys:
         value = result.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -83,6 +89,8 @@ def extract_number(result, keys):
                         found = True
                         break
         if found:
+            if any(k.startswith(("mean_", "avg_")) for k in keys):
+                return total / len(seasons)
             return total
     return None
 
