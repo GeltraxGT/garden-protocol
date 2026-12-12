@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garden Protocol — companion planting for services</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="In-browser simulation of companion-planting placement: beds, seasons, weeds, rotation, and three policies on identical seeded demand.">
+<style>
+:root{
+  --bg:#f4f1e6; --surface:#fffdf4; --ink:#22301f; --muted:#5c6b57;
+  --line:#c9c2a8; --soil:#6b4a2f; --soil2:#86603c; --accent:#2e6b34;
+  --accent-ink:#fff; --warn:#9a4a12; --bad:#9c2b2b; --good:#2e6b34;
+  --focus:#1450b4; --bar:#ddd6bd;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171c15;--surface:#21281f;--ink:#e9ecdd;--muted:#a9b39e;
+    --line:#45503f;--soil:#4a3320;--soil2:#5d422a;--accent:#7fc97f;
+    --accent-ink:#12240f;--warn:#e0a05a;--bad:#e88a8a;--good:#8fd18f;
+    --focus:#8ab4ff;--bar:#39422f;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 18px 56px}
+h1{font-size:clamp(28px,4.5vw,44px);line-height:1.08;margin:8px 0 6px;letter-spacing:-.02em}
+h2{font-size:19px;margin:0 0 8px}
+p{margin:6px 0}
+.lede{max-width:72ch;color:var(--muted);font-size:17px}
+.honest{border:1.5px dashed var(--warn);border-radius:10px;padding:10px 14px;
+  margin:16px 0;background:var(--surface);max-width:82ch}
+.honest strong{color:var(--warn)}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;margin:16px 0}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;margin-bottom:6px;padding:0}
+.seg{display:inline-flex;border:1.5px solid var(--accent);border-radius:10px;overflow:hidden}
+.seg label{padding:8px 14px;cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.seg label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:-3px}
+.seg label+label{border-left:1px solid var(--line)}
+button{font:inherit;font-weight:600;padding:8px 16px;border-radius:10px;cursor:pointer;
+  border:1.5px solid var(--accent);background:var(--surface);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.keys{color:var(--muted);font-size:13.5px}
+kbd{border:1px solid var(--line);border-bottom-width:2.5px;border-radius:5px;
+  padding:0 5px;font:12.5px ui-monospace,monospace;background:var(--bg)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card .big{font-size:27px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.card .what{color:var(--muted);font-size:14px}
+.seasonline{font-size:18px;font-weight:700}
+.beds{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:14px 0}
+.bed{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.bed header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;
+  padding:10px 14px 6px}
+.bed h3{margin:0;font-size:16px}
+.bed .soil{background:linear-gradient(180deg,var(--soil2),var(--soil));
+  min-height:118px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.plant{display:flex;flex-direction:column;align-items:center;gap:1px;width:62px;
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;
+  padding:5px 2px 4px;text-align:center}
+.plant svg{width:26px;height:26px;display:block}
+.plant .kind{font-size:12px;font-weight:700;line-height:1.15}
+.plant .state{font-size:10.5px;line-height:1.15;color:var(--muted)}
+.plant.struggling{border-color:var(--bad);border-width:2px}
+.plant.struggling .state{color:var(--bad);font-weight:700}
+.plant.thriving .state{color:var(--good);font-weight:700}
+.weed{border:2px dashed var(--bad)}
+.weed .kind{color:var(--bad)}
+.empty{color:#f3ead2;font-style:italic;padding:8px 4px}
+.meters{padding:10px 14px 12px;display:grid;gap:7px;font-size:13px}
+.meter{display:grid;grid-template-columns:118px 1fr 74px;gap:8px;align-items:center}
+.meter .track{height:10px;background:var(--bar);border-radius:5px;overflow:hidden}
+.meter .fill{height:100%;background:var(--accent);transition:width .5s ease}
+.meter.low .fill{background:var(--bad)}
+.meter .val{font-variant-numeric:tabular-nums;text-align:right}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:14px 0}
+ul.tight{margin:6px 0;padding-left:20px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.legend .plant{width:70px}
+#log{margin:6px 0;padding-left:20px}
+#log li{margin:3px 0}
+#loading{padding:44px 16px;text-align:center;color:var(--muted);font-size:17px}
+.spinner{width:34px;height:34px;margin:0 auto 12px;border-radius:50%;
+  border:4px solid var(--bar);border-top-color:var(--accent);
+  animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{color:var(--muted);font-size:14px;margin-top:26px;max-width:82ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="keys">Crazy slate 7 · simulation</p>
+  <h1>Garden Protocol</h1>
+  <p class="lede">Services are plants. Beds are nodes with finite cpu/memory and
+  soil nutrients (shared quotas). Some neighbours help — a <strong>cache</strong>
+  beside an <strong>api</strong> — and some harm, like <strong>ml</strong> beside a
+  latency-sensitive api. Seasons swing demand, weeds hog the soil, and crop
+  rotation moves kinds between beds so quotas recover.</p>
+
+  <div class="honest" role="note">
+    <strong>Honest label:</strong> this is an <strong>in-browser simulation</strong>
+    that mirrors the Garden Protocol rules in JavaScript — it is
+    <strong>not the Python core</strong> and its numbers are illustrative —
+    not benchmark results. The real benchmark is generated by running the merged
+    Python core at integration time.
+  </div>
+
+  <div id="loading" role="status">
+    <div class="spinner" aria-hidden="true"></div>
+    Loading the garden — sowing the first season…
+  </div>
+  <noscript><p class="honest">This demo needs JavaScript: the simulation runs
+  entirely in your browser. Nothing is sent anywhere.</p></noscript>
+
+  <div id="app" hidden>
+    <section class="controls" aria-label="Simulation controls">
+      <fieldset>
+        <legend>Placement policy</legend>
+        <div class="seg" role="radiogroup" aria-label="Placement policy">
+          <label><input type="radio" name="policy" value="garden" checked>Garden</label>
+          <label><input type="radio" name="policy" value="binpack">Binpack</label>
+          <label><input type="radio" name="policy" value="random">Random</label>
+        </div>
+      </fieldset>
+      <div>
+        <button id="play" class="primary" type="button">Pause</button>
+        <button id="step" type="button">Next season →</button>
+        <button id="reset" type="button">Reset (same seed)</button>
+      </div>
+      <p class="keys">Keyboard: <kbd>Space</kbd> play/pause ·
+        <kbd>→</kbd> next season · <kbd>R</kbd> reset ·
+        <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> garden/binpack/random.
+        Switching policy restarts on the <em>identical seeded demand</em>
+        (seed <span id="seed">42</span>), so only placement differs.</p>
+    </section>
+
+    <p class="seasonline" id="seasonline" aria-live="polite"></p>
+
+    <section class="status" aria-label="Yield and health counters">
+      <div class="card"><div class="big" id="c-yield">—</div>
+        <div class="what" id="c-yield-words">Yield so far, in value units:
+        served demand weighted by each kind's value and its health.</div></div>
+      <div class="card"><div class="big" id="c-health">—</div>
+        <div class="what" id="c-health-words">Average plant health this season,
+        from neighbours, nutrients and capacity pressure.</div></div>
+      <div class="card"><div class="big" id="c-unplaced">—</div>
+        <div class="what">Plants that found no bed this season (cumulative in
+        brackets). Unplaced demand earns nothing.</div></div>
+      <div class="card"><div class="big" id="c-weeds">—</div>
+        <div class="what" id="c-weeds-words">Weeds in the beds right now, and
+        what they have cost so far.</div></div>
+    </section>
+
+    <section aria-label="Garden beds">
+      <h2>The beds</h2>
+      <p class="keys">Every plant is labelled with its kind name and a distinct
+      shape — never colour alone. “Thriving / ok / struggling” is written under
+      each plant. Weeds are dashed red outlines labelled <strong>weed</strong>.</p>
+      <div class="beds" id="beds"></div>
+    </section>
+
+    <div class="cols">
+      <section class="card" aria-label="This season's demand">
+        <h2>Demand this season (identical for every policy)</h2>
+        <div id="demand"></div>
+        <p class="keys" id="trace"></p>
+      </section>
+      <section class="card" aria-label="Season log">
+        <h2>What happened</h2>
+        <ul id="log"></ul>
+      </section>
+      <section class="card" aria-label="Kind legend and companion rules">
+        <h2>Kinds &amp; companions</h2>
+        <div class="legend" id="legend"></div>
+        <ul class="tight">
+          <li><strong>Help:</strong> cache↔api, cache↔search, queue↔worker,
+            static↔cache, db↔queue.</li>
+          <li><strong>Harm:</strong> ml↔api (latency), ml↔db, search↔db
+            (io-heavy together), worker↔worker (cpu contention).</li>
+          <li><strong>Garden</strong> scores neighbours, nutrient balance and
+            headroom, weeds the beds (at a cost) and rotates kinds between
+            seasons. <strong>Binpack</strong> is companion-blind
+            first-fit-decreasing. <strong>Random</strong> is shuffled first-fit.
+            Neither baseline weeds.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <p>Simulation only — a model of placement ideas, not a scheduler and not
+    measured production data. Garden can lose: weeding and rotation cost yield,
+    and on gentle demand a companion-blind binpack is hard to beat. Watch the
+    counters across policies on the same seed and judge for yourself.</p>
+  </footer>
+</main>
+<script src="garden.js"></script>
+</body>
+</html>
